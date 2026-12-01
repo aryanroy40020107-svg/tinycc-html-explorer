@@ -1,0 +1,40 @@
+name: Build and Deploy TinyCC HTML Explorer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout script repository
+        uses: actions/checkout@v4
+
+      - name: Fetch TinyCC tags and mob branch
+        run: |
+          git init /tmp/tinycc
+          git -C /tmp/tinycc remote add origin https://github.com/TinyCC/tinycc.git
+          git -C /tmp/tinycc fetch --depth 1 origin \
+            refs/tags/release_0_9_18:refs/tags/release_0_9_18 \
+            refs/tags/release_0_9_23:refs/tags/release_0_9_23 \
+            refs/tags/release_0_9_27:refs/tags/release_0_9_27 \
+            refs/heads/mob:refs/tags/mob
+
+      - name: Generate Multi-Version Clickable HTML
+        run: |
+          python3 build_html.py /tmp/tinycc /tmp/site
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/site
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
